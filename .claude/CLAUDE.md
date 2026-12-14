@@ -32,29 +32,11 @@ docker exec -i tabletennis-postgres psql -U postgres -d tabletennis < backend/ap
 | `frontend.yml` | `frontend/**` の PR | `npm ci` → `npm run lint` → `npm run build`（build に `tsc -b` が含まれるので型チェックも兼ねる） |
 | `backend.yml` | `backend/**` の PR | `build` ジョブで `ruff check`、`test` ジョブで postgres を立てて `pytest`。2ジョブは並列 |
 | `ml-image.yml` | 手動 / `ml/**` の PR | ML イメージのビルドと検証。手動実行時のみ Docker Hub へ push |
-| `deploy.yml` | 手動のみ | VPS へ SSH して本番デプロイ |
 
 ```bash
 cd frontend && npm run lint && npm run build
 docker exec tabletennis-backend uv run ruff check .
 docker exec tabletennis-backend uv run pytest
-```
-
-### Production deploy (VPS)
-
-```bash
-gh workflow run deploy.yml     # または Actions タブ → deploy → Run workflow
-```
-
-```bash
-set -e
-cd ~/Visuable_for_you_tabletennis
-git fetch origin main
-git reset --hard origin/main
-docker compose build
-docker compose run --rm backend alembic upgrade head   # 1. 先に DB マイグレーション
-docker compose up -d                                   # 2. コンテナ入れ替え
-docker compose restart nginx                           # 3. 最後に nginx 再起動（必須）
 ```
 
 ### Backend (FastAPI / uv)
